@@ -1,0 +1,321 @@
+R1-Core
+
+enable
+configure terminal
+no ip domain-lookup
+hostname R1-Core
+ipv6 unicast-routing
+ 
+
+! ENLACE TRONCAL HACIA SWM1
+
+ 
+interface e0/0
+description Conexion a SWM1
+no shutdown
+ 
+
+! VLAN 10 – ESTUDIANTES
+
+ 
+interface e0/0.10
+description Gateway VLAN 10 ESTUDIANTES
+encapsulation dot1Q 10
+ip address 172.18.0.1 255.255.248.0
+ipv6 address 2001:25:18:1::1/64
+
+! --- HSRP ---
+
+interface e0/0.10
+ encapsulation dot1Q 10
+ standby version 2
+ standby 10 ip 172.18.0.254
+ standby 10 priority 110
+ standby 10 preempt
+ standby 10 track 1 decrement 30
+ no shutdown
+exit
+ 
+
+! VLAN 20 – DOCENTES
+
+ 
+interface e0/0.20
+description Gateway VLAN 20 DOCENTES
+encapsulation dot1Q 20
+ip address 172.18.8.1 255.255.255.0
+ipv6 address 2001:25:18:2::1/64
+
+! --- HSRP ---
+interface e0/0.20
+standby version 2
+standby 20 ip 172.18.8.254
+standby 20 priority 110
+standby 20 preempt
+standby 20 track 2 decrement 30
+standby 21 ipv6 autoconfig
+standby 21 priority 110
+standby 21 preempt
+no shutdown
+exit
+ 
+
+! VLAN 30 – GESTION
+
+ 
+interface e0/0.30
+description Gateway VLAN 30 GESTION
+encapsulation dot1Q 30
+ip address 172.18.9.1 255.255.255.224
+ipv6 address 2001:25:18:3::1/64
+
+! --- HSRP ---
+
+interface e0/0.30
+standby version 2
+standby 30 ip 172.18.9.30
+standby 30 priority 110
+standby 30 preempt
+standby 30 track 3 decrement 30
+standby 31 ipv6 autoconfig
+standby 31 priority 110
+standby 31 preempt
+no shutdown
+exit
+ 
+
+! VLAN 40 – VOZ
+
+ 
+interface e0/0.40
+description Gateway VLAN 40 VOZ
+encapsulation dot1Q 40
+ip address 172.18.9.33 255.255.255.224
+ipv6 address 2001:25:18:4::1/64
+
+! --- HSRP ---
+interface e0/0.40
+standby version 2
+standby 40 ip 172.18.9.62
+standby 40 priority 110
+standby 40 preempt
+standby 40 track 4 decrement 30
+standby 41 ipv6 autoconfig
+standby 41 priority 110
+standby 41 preempt
+no shutdown
+exit
+ 
+
+! VLAN 50 – BLACKHULL
+
+ 
+interface e0/0.50
+description Gateway VLAN 50 BLACKHULL
+encapsulation dot1Q 50
+ip address 172.18.9.65 255.255.255.240
+ipv6 address 2001:25:18:5::1/64
+
+! --- HSRP ---
+interface e0/0.50
+standby version 2
+standby 50 ip 172.18.9.78
+standby 50 priority 110
+standby 50 preempt
+standby 50 track 5 decrement 30
+standby 51 ipv6 autoconfig
+standby 51 priority 110
+standby 51 preempt
+no shutdown
+exit
+ 
+
+! ENLACE TRONCAL HACIA SWM2
+
+ 
+interface e0/1
+description Conexion a SWM2
+no shutdown
+exit
+ 
+
+! WAN – ENLACE ISP
+
+ 
+interface e0/2
+description Conexion a ISP
+ip address 200.10.10.2 255.255.255.252
+ipv6 address 2001:db8:ffff:1::2/64
+no shutdown
+exit
+ 
+
+! ENLACE P2P SERIAL HACIA R2
+
+ 
+interface s1/0
+description Conexion a R2
+ip address 172.18.11.81 255.255.255.252
+ipv6 address 2001:25:18:A::1/64
+no shutdown
+exit
+ 
+
+! DHCPv6 – POOLS STATELESS / STATEFUL
+
+ 
+ipv6 dhcp pool VLAN10_STATELESS
+dns-server 2001:4860:4860::8888
+domain-name campus.local
+ 
+ipv6 dhcp pool VLAN20_STATELESS
+dns-server 2001:4860:4860::8888
+domain-name campus.local
+ 
+ipv6 dhcp pool VLAN30_STATELESS
+dns-server 2001:4860:4860::8888
+domain-name campus.local
+ 
+ipv6 dhcp pool VLAN50_STATEFUL
+dns-server 2001:4860:4860::8888
+domain-name campus.local
+ 
+interface e0/0.10
+ipv6 nd other-config-flag
+ipv6 dhcp server VLAN10_STATELESS
+ 
+interface e0/0.20
+ipv6 nd other-config-flag
+ipv6 dhcp server VLAN20_STATELESS
+ 
+interface e0/0.30
+ipv6 nd other-config-flag
+ipv6 dhcp server VLAN30_STATELESS
+ 
+interface e0/0.50
+ipv6 nd managed-config-flag
+ipv6 dhcp server VLAN50_STATEFUL
+
+
+! OSPFv2
+
+router ospf 1
+ router-id 1.1.1.1
+ network 172.18.0.0 0.0.7.255 area 0
+ network 172.18.8.0 0.0.0.255 area 0
+ network 172.18.9.0 0.0.0.31 area 0
+ network 172.18.9.32 0.0.0.31 area 0
+ network 172.18.9.64 0.0.0.15 area 0
+ network 172.18.11.80 0.0.0.3 area 0
+ passive-interface e0/0.10
+ passive-interface e0/0.20
+ passive-interface e0/0.30
+ passive-interface e0/0.40
+ passive-interface e0/0.50
+ default-information originate
+exit
+
+ip route 0.0.0.0 0.0.0.0 200.10.10.1
+
+
+! ACLs
+
+ip access-list extended ACL_ESTUDIANTES
+ deny   ip 172.18.0.0 0.0.7.255 172.18.9.0 0.0.0.31
+ deny   ip 172.18.0.0 0.0.7.255 172.18.9.64 0.0.0.15
+ deny   ip 172.18.0.0 0.0.7.255 172.18.11.64 0.0.0.15
+ deny   ip 172.18.0.0 0.0.7.255 172.18.10.128 0.0.0.127
+ permit ip any any
+exit
+
+ip access-list extended ACL_DOCENTES
+ deny   ip 172.18.8.0 0.0.0.255 172.18.9.0 0.0.0.31
+ deny   ip 172.18.8.0 0.0.0.255 172.18.9.64 0.0.0.15
+ deny   ip 172.18.8.0 0.0.0.255 172.18.11.64 0.0.0.15
+ deny   ip 172.18.8.0 0.0.0.255 172.18.10.128 0.0.0.127
+ permit ip any any
+exit
+
+ip access-list extended ACL_VOZ
+ deny   ip 172.18.9.32 0.0.0.31 172.18.9.0 0.0.0.31
+ deny   ip 172.18.9.32 0.0.0.31 172.18.9.64 0.0.0.15
+ deny   ip 172.18.9.32 0.0.0.31 172.18.11.64 0.0.0.15
+ deny   ip 172.18.9.32 0.0.0.31 172.18.10.128 0.0.0.127
+ permit ip any any
+exit
+
+ip access-list extended ACL_BLACKHULL
+ permit ip 172.18.9.64 0.0.0.15 172.18.9.0 0.0.0.31
+ deny   ip 172.18.9.64 0.0.0.15 172.18.0.0 0.0.7.255
+ deny   ip 172.18.9.64 0.0.0.15 172.18.8.0 0.0.0.255
+ deny   ip 172.18.9.64 0.0.0.15 172.18.9.32 0.0.0.31
+ deny   ip 172.18.9.64 0.0.0.15 172.18.10.0 0.0.0.127
+ deny   ip 172.18.9.64 0.0.0.15 172.18.10.128 0.0.0.127
+ deny   ip 172.18.9.64 0.0.0.15 172.18.11.0 0.0.0.63
+ deny   ip 172.18.9.64 0.0.0.15 172.18.11.64 0.0.0.15
+ permit ip any any
+exit
+
+interface e0/0.10
+ ip access-group ACL_ESTUDIANTES in
+exit
+
+interface e0/0.20
+ ip access-group ACL_DOCENTES in
+exit
+
+interface e0/0.40
+ ip access-group ACL_VOZ in
+exit
+
+interface e0/0.50
+ ip access-group ACL_BLACKHULL in
+exit
+
+
+! HSRP TRACKING
+
+track 1 interface e0/2 line-protocol
+track 2 interface e0/2 line-protocol
+track 3 interface e0/2 line-protocol
+
+interface e0/0.10
+ standby version 2
+ standby 10 ip 172.18.0.254
+ standby 10 priority 110
+ standby 10 preempt
+ standby 10 track 1 decrement 30
+exit
+
+interface e0/0.20
+ standby version 2
+ standby 20 ip 172.18.8.254
+ standby 20 priority 110
+ standby 20 preempt
+ standby 20 track 2 decrement 30
+exit
+
+interface e0/0.30
+ standby version 2
+ standby 30 ip 172.18.9.30
+ standby 30 priority 110
+ standby 30 preempt
+ standby 30 track 3 decrement 30
+exit
+
+interface e0/0.40
+ standby version 2
+ standby 40 ip 172.18.9.62
+ standby 40 priority 90
+ standby 40 preempt
+exit
+
+interface e0/0.50
+ standby version 2
+ standby 50 ip 172.18.9.78
+ standby 50 priority 90
+ standby 50 preempt
+exit
+
+end
+write memory

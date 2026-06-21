@@ -1,0 +1,206 @@
+R2
+
+enable
+configure terminal
+hostname R2
+ipv6 unicast-routing
+no ip domain-lookup
+ 
+
+! ENLACE TRONCAL HACIA SWA13
+
+ 
+interface e0/0
+description Conexion con SWA13
+no shutdown
+exit
+ 
+
+! VLAN 60 – ACADEMICOS
+
+interface e0/0.60
+description Gateway VLAN 60 ACADEMICOS
+encapsulation dot1Q 60
+ip address 172.18.10.1 255.255.255.128
+ipv6 address 2001:25:18:6::1/64
+ipv6 nd other-config-flag
+ipv6 dhcp server VLAN60
+no shutdown
+exit
+ 
+
+! VLAN 70 – FINANZAS
+
+ 
+interface e0/0.70
+description Gateway VLAN 70 FINANZAS
+encapsulation dot1Q 70
+ip address 172.18.10.129 255.255.255.128
+ipv6 address 2001:25:18:7::1/64
+ipv6 nd other-config-flag
+ipv6 dhcp server VLAN70
+no shutdown
+exit
+ 
+
+! ENLACE TRONCAL HACIA SW
+
+interface e0/1
+description Conexion con SW
+no shutdown
+exit
+ 
+
+! VLAN 80 – DATACENTER
+
+ 
+interface e0/1.80
+description Gateway VLAN 80 DATACENTER
+encapsulation dot1Q 80
+ip address 172.18.11.1 255.255.255.192
+ipv6 address 2001:25:18:8::1/64
+ipv6 nd other-config-flag
+ipv6 dhcp server VLAN80
+no shutdown
+exit
+ 
+
+! VLAN 90 – BLACKHULL_R2
+
+ 
+interface e0/1.90
+description Gateway VLAN 90 BLACKHULL_R2
+encapsulation dot1Q 90
+ip address 172.18.11.65 255.255.255.240
+ipv6 address 2001:25:18:9::1/64
+ipv6 nd other-config-flag
+ipv6 dhcp server VLAN90
+no shutdown
+exit
+ 
+
+! ENLACE P2P SERIAL HACIA R1-Core
+
+interface s1/0
+description Conexion con R1-Core
+ip address 172.18.11.82 255.255.255.252
+ipv6 address 2001:25:18:A::2/64
+no shutdown
+exit
+
+
+! OSPFv2
+
+router ospf 1
+ router-id 2.2.2.2
+ network 172.18.10.0 0.0.0.127 area 0
+ network 172.18.10.128 0.0.0.127 area 0
+ network 172.18.11.0 0.0.0.63 area 0
+ network 172.18.11.64 0.0.0.15 area 0
+ network 172.18.11.80 0.0.0.3 area 0
+ passive-interface e0/0.60
+ passive-interface e0/0.70
+ passive-interface e0/1.80
+ passive-interface e0/1.90
+exit
+
+
+! ACLs
+
+ip access-list extended ACL_ACADEMICOS
+ deny   ip 172.18.10.0 0.0.0.127 172.18.9.0 0.0.0.31
+ deny   ip 172.18.10.0 0.0.0.127 172.18.9.64 0.0.0.15
+ deny   ip 172.18.10.0 0.0.0.127 172.18.11.64 0.0.0.15
+ deny   ip 172.18.10.0 0.0.0.127 172.18.10.128 0.0.0.127
+ permit ip any any
+exit
+
+ip access-list extended ACL_DATACENTER
+ deny   ip 172.18.11.0 0.0.0.63 172.18.9.0 0.0.0.31
+ deny   ip 172.18.11.0 0.0.0.63 172.18.9.64 0.0.0.15
+ deny   ip 172.18.11.0 0.0.0.63 172.18.11.64 0.0.0.15
+ deny   ip 172.18.11.0 0.0.0.63 172.18.10.128 0.0.0.127
+ permit ip any any
+exit
+
+ip access-list extended ACL_BLACKHULL_R2
+ permit ip 172.18.11.64 0.0.0.15 172.18.9.0 0.0.0.31
+ deny   ip 172.18.11.64 0.0.0.15 172.18.0.0 0.0.7.255
+ deny   ip 172.18.11.64 0.0.0.15 172.18.8.0 0.0.0.255
+ deny   ip 172.18.11.64 0.0.0.15 172.18.9.32 0.0.0.31
+ deny   ip 172.18.11.64 0.0.0.15 172.18.9.64 0.0.0.15
+ deny   ip 172.18.11.64 0.0.0.15 172.18.10.0 0.0.0.127
+ deny   ip 172.18.11.64 0.0.0.15 172.18.10.128 0.0.0.127
+ deny   ip 172.18.11.64 0.0.0.15 172.18.11.0 0.0.0.63
+ permit ip any any
+exit
+
+interface e0/0.60
+ ip access-group ACL_ACADEMICOS in
+exit
+
+interface e0/1.80
+ ip access-group ACL_DATACENTER in
+exit
+
+interface e0/1.90
+ ip access-group ACL_BLACKHULL_R2 in
+exit
+
+
+! HSRP
+
+ip routing
+
+track 1 interface e0/0 line-protocol
+track 2 interface e0/0 line-protocol
+
+interface vlan 10
+ ip address 172.18.0.2 255.255.248.0
+ standby version 2
+ standby 10 ip 172.18.0.254
+ standby 10 priority 90
+ standby 10 preempt
+ no shutdown
+exit
+
+interface vlan 20
+ ip address 172.18.8.2 255.255.255.0
+ standby version 2
+ standby 20 ip 172.18.8.254
+ standby 20 priority 90
+ standby 20 preempt
+ no shutdown
+exit
+
+interface vlan 30
+ ip address 172.18.9.2 255.255.255.224
+ standby version 2
+ standby 30 ip 172.18.9.30
+ standby 30 priority 90
+ standby 30 preempt
+ no shutdown
+exit
+
+interface vlan 40
+ ip address 172.18.9.34 255.255.255.224
+ standby version 2
+ standby 40 ip 172.18.9.62
+ standby 40 priority 110
+ standby 40 preempt
+ standby 40 track 1 decrement 30
+ no shutdown
+exit
+
+interface vlan 50
+ ip address 172.18.9.66 255.255.255.240
+ standby version 2
+ standby 50 ip 172.18.9.78
+ standby 50 priority 110
+ standby 50 preempt
+ standby 50 track 2 decrement 30
+ no shutdown
+exit
+
+end
+write memory

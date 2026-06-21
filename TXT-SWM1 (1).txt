@@ -1,0 +1,129 @@
+SWM1
+
+enable
+configure terminal
+no ip domain-lookup
+hostname SWM1
+ 
+
+! VTP – SERVIDOR DEL DOMINIO CAMPUS_R1
+
+ 
+vtp domain CAMPUS_R1
+vtp mode server
+vtp version 2
+ 
+
+! STP – RAPID-PVST
+! SWM1 ROOT PRIMARIO  : VLANs 10, 20, 30  (prioridad 4096)
+! SWM1 ROOT SECUNDARIO: VLANs 40, 50       (prioridad 8192)
+
+ 
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+ 
+spanning-tree vlan 10 priority 4096
+spanning-tree vlan 20 priority 4096
+spanning-tree vlan 30 priority 4096
+spanning-tree vlan 40 priority 8192
+spanning-tree vlan 50 priority 8192
+ 
+
+! CREACION DE VLANs
+
+ 
+ vlan 10
+ name ESTUDIANTES
+exit
+ 
+ vlan 20
+ name DOCENTES
+exit
+ 
+ vlan 30
+ name GESTION
+ exit
+
+ vlan 40
+ name VOZ
+ exit
+
+ vlan 50
+ name BLACKHULL
+ exit
+ 
+
+! INTERFAZ TRUNK HACIA R1-Core
+
+ 
+interface e0/0
+description Conexion a R1-Core
+switchport trunk encapsulation dot1q
+switchport mode trunk
+no shutdown
+exit
+ 
+
+! INTERFACES TRUNK HACIA SWITCHES DE ACCESO
+! Root Guard evita que un SWAC se convierta en Root Bridge
+
+ 
+interface e1/0
+description Conexion a SWAC1
+switchport trunk encapsulation dot1q
+switchport mode trunk
+spanning-tree guard root
+no shutdown
+exit
+ 
+interface e1/1
+description Conexion a SWAC2
+switchport trunk encapsulation dot1q
+switchport mode trunk
+spanning-tree guard root
+no shutdown
+exit
+ 
+interface e1/2
+description Conexion a SWAC3
+switchport trunk encapsulation dot1q
+switchport mode trunk
+spanning-tree guard root
+no shutdown
+exit
+ 
+
+! ETHERCHANNEL LACP HACIA SWM2 (interfaces e0/1 – e0/3)
+! SWM1 = ACTIVE
+
+ 
+interface range e0/1 - 3
+description EtherChannel a SWM2
+switchport trunk encapsulation dot1q
+switchport mode trunk
+channel-group 1 mode active
+no shutdown 
+
+interface port-channel 1
+description Port-Channel a SWM2
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport trunk allowed vlan 10,20,30,40,50
+no shutdown
+ 
+
+! INTERFAZ DE GESTION – VLAN 50
+
+ 
+interface vlan 50
+description Gestion SWM1
+ip address 172.18.9.66 255.255.255.240
+ipv6 address 2001:25:18:5::2/64
+no shutdown
+exit
+ 
+ip default-gateway 172.18.9.65
+ipv6 route ::/0 2001:25:18:5::1
+ 
+end
+write memory

@@ -1,0 +1,101 @@
+SWA13
+
+enable
+configure terminal
+hostname SWA13
+no ip domain-lookup
+ 
+
+! VTP – SERVIDOR DEL DOMINIO CAMPUS_R2
+
+ 
+vtp domain CAMPUS_R2
+vtp mode server
+vtp version 2
+ 
+
+! STP – RAPID-PVST
+! SWA13 ROOT PRIMARIO para VLANs 60, 70, 80, 90 (prioridad 4096)
+
+ 
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+ 
+spanning-tree vlan 60 priority 4096
+spanning-tree vlan 70 priority 4096
+spanning-tree vlan 80 priority 4096
+spanning-tree vlan 90 priority 4096
+ 
+
+! CREACION DE VLANs
+
+ 
+vlan 60
+name ACADEMICOS
+exit
+ 
+vlan 70
+name FINANZAS
+exit
+ 
+vlan 80
+name DATACENTER
+exit
+ 
+vlan 90
+name BLACKHULL_R2
+exit
+ 
+
+! INTERFAZ TRUNK HACIA R2
+
+ 
+interface e0/0
+description Conexion a R2
+switchport trunk encapsulation dot1q
+switchport mode trunk
+no shutdown
+exit
+ 
+
+! PUERTO DE ACCESO – ACA1 (VLAN 60 ACADEMICOS)
+
+ 
+interface e1/0
+description Conexion a ACA1
+switchport mode access
+switchport access vlan 60
+spanning-tree portfast
+spanning-tree bpduguard enable
+no shutdown
+exit
+ 
+
+! PUERTO DE ACCESO – FIN1 (VLAN 70 FINANZAS)
+
+ 
+interface e2/0
+description Conexion a FIN1
+switchport mode access
+switchport access vlan 70
+spanning-tree portfast
+spanning-tree bpduguard enable
+no shutdown
+exit
+ 
+
+! INTERFAZ DE GESTION – VLAN 90
+
+ 
+interface vlan 90
+description Gestion SWA13
+ip address 172.18.11.67 255.255.255.240
+ipv6 address 2001:25:18:9::3/64
+no shutdown
+exit
+ 
+ip default-gateway 172.18.11.65
+ipv6 route ::/0 2001:25:18:9::1
+ 
+end
+write memory

@@ -1,0 +1,31 @@
+PC.txt
+
+EST1 (VLAN 10):
+ip 172.18.0.10 255.255.248.0 172.18.0.1
+
+DOC1 (VLAN 20):
+ip 172.18.8.10 255.255.255.0 172.18.8.1
+
+GES1 (VLAN 30):
+ip 172.18.9.10 255.255.255.224 172.18.9.1
+
+ACA1 (VLAN 60):
+ip 172.18.10.10 255.255.255.128 172.18.10.1
+
+FIN1 (VLAN 70):
+ip 172.18.10.130 255.255.255.128 172.18.10.129
+
+SERVICIOS (VLAN 80):
+ip 172.18.11.10 255.255.255.192 172.18.11.1
+
+DHCP para todas las pc ejecuta en cada una:
+ip auto
+
+guardar conf de las pc con:
+save
+
+comandos de verificacion IP:
+show ipv6
+show ip
+
+

@@ -1,0 +1,69 @@
+SWAC3
+
+enable
+configure terminal
+no ip domain-lookup
+hostname SWAC3
+ 
+
+! VTP – CLIENTE DEL DOMINIO CAMPUS_R1
+
+ 
+vtp domain CAMPUS_R1
+vtp mode client
+vtp version 2
+ 
+
+! STP – RAPID-PVST
+
+ 
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+ 
+
+! INTERFACES TRUNK HACIA SWITCHES DE DISTRIBUCION
+
+ 
+interface e0/0
+description Conexion a SWM1
+switchport trunk encapsulation dot1q
+switchport mode trunk
+no shutdown
+exit
+ 
+interface e0/1
+description Conexion a SWM2
+switchport trunk encapsulation dot1q
+switchport mode trunk
+no shutdown
+exit
+ 
+
+! PUERTO DE ACCESO – GES1 (VLAN 30 GESTION)
+
+ 
+interface e3/0
+description Conexion a GES1
+switchport mode access
+switchport access vlan 30
+spanning-tree portfast
+spanning-tree bpduguard enable
+no shutdown
+exit
+ 
+
+! INTERFAZ DE GESTION – VLAN 50
+
+ 
+interface vlan 50
+description Gestion SWAC3
+ip address 172.18.9.70 255.255.255.240
+ipv6 address 2001:25:18:5::6/64
+no shutdown
+exit
+ 
+ip default-gateway 172.18.9.65
+ipv6 route ::/0 2001:25:18:5::1
+ 
+end
+write memory

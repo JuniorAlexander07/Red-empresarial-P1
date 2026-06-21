@@ -1,0 +1,80 @@
+SW
+
+enable
+configure terminal
+hostname SW
+no ip domain-lookup
+ 
+
+! VTP – MODO TRANSPARENT
+! Propaga tramas VTP pero NO las procesa; administra sus VLANs localmente
+
+ 
+vtp domain CAMPUS_R2
+vtp version 2
+vtp mode transparent
+ 
+
+! STP – RAPID-PVST
+! SW no compite por Root Bridge (prioridad por defecto 32768)
+
+ 
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+ 
+
+! CREACION LOCAL DE VLANs (requerido en modo transparent)
+
+ 
+vlan 60
+name ACADEMICOS
+ 
+vlan 70
+name FINANZAS
+ 
+vlan 80
+name DATACENTER
+ 
+vlan 90
+name BLACKHULL_R2
+ 
+
+! INTERFAZ TRUNK HACIA R2
+
+ 
+interface e0/0
+description Conexion a R2
+switchport trunk encapsulation dot1q
+switchport mode trunk
+no shutdown
+exit
+ 
+
+! PUERTO DE ACCESO – SERVICIOS (VLAN 80 DATACENTER)
+
+ 
+interface e0/1
+description Conexion a SERVICIOS
+switchport mode access
+switchport access vlan 80
+spanning-tree portfast
+spanning-tree bpduguard enable
+no shutdown
+exit
+ 
+
+! INTERFAZ DE GESTION – VLAN 90
+
+ 
+interface vlan 90
+description Gestion SW
+ip address 172.18.11.66 255.255.255.240
+ipv6 address 2001:25:18:9::2/64
+no shutdown
+exit
+ 
+ip default-gateway 172.18.11.65
+ipv6 route ::/0 2001:25:18:9::1
+ 
+end
+write memory
